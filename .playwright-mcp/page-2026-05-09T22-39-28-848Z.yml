@@ -1,0 +1,79 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e63]
+  - main [ref=e96]:
+    - generic [ref=e97]:
+      - heading "Solicitudes" [level=1] [ref=e98]
+      - link "+ Nueva solicitud" [ref=e99] [cursor=pointer]:
+        - /url: /solicitudes/new
+    - table [ref=e100]:
+      - rowgroup [ref=e101]:
+        - row "ID Descripción Estado Fecha creación" [ref=e102]:
+          - columnheader "ID" [ref=e103]
+          - columnheader "Descripción" [ref=e104]
+          - columnheader "Estado" [ref=e105]
+          - columnheader "Fecha creación" [ref=e106]
+          - columnheader [ref=e107]
+      - rowgroup [ref=e108]:
+        - row "6b5df585… Solicitud creada desde el navegador con Playwright — flujo end-to-end COMPLETADA 5/9/2026, 10:38:03 PM Ver" [ref=e109]:
+          - cell "6b5df585…" [ref=e110]
+          - cell "Solicitud creada desde el navegador con Playwright — flujo end-to-end" [ref=e111]
+          - cell "COMPLETADA" [ref=e112]:
+            - generic [ref=e113]: COMPLETADA
+          - cell "5/9/2026, 10:38:03 PM" [ref=e114]
+          - cell "Ver" [ref=e115]:
+            - link "Ver" [ref=e116] [cursor=pointer]:
+              - /url: /solicitudes/6b5df585-2272-4d1b-8d77-0e6d6098b1f1
+        - row "f9f00f83… Segunda solicitud — más larga, con detalles del problema PENDIENTE 5/9/2026, 10:32:22 PM Ver" [ref=e117]:
+          - cell "f9f00f83…" [ref=e118]
+          - cell "Segunda solicitud — más larga, con detalles del problema" [ref=e119]
+          - cell "PENDIENTE" [ref=e120]:
+            - generic [ref=e121]: PENDIENTE
+          - cell "5/9/2026, 10:32:22 PM" [ref=e122]
+          - cell "Ver" [ref=e123]:
+            - link "Ver" [ref=e124] [cursor=pointer]:
+              - /url: /solicitudes/f9f00f83-aca4-4106-86de-90c500c2e496
+        - row "2dfe9540… Primera solicitud de prueba PENDIENTE 5/9/2026, 10:32:22 PM Ver" [ref=e125]:
+          - cell "2dfe9540…" [ref=e126]
+          - cell "Primera solicitud de prueba" [ref=e127]
+          - cell "PENDIENTE" [ref=e128]:
+            - generic [ref=e129]: PENDIENTE
+          - cell "5/9/2026, 10:32:22 PM" [ref=e130]
+          - cell "Ver" [ref=e131]:
+            - link "Ver" [ref=e132] [cursor=pointer]:
+              - /url: /solicitudes/2dfe9540-2779-4a99-8489-237ddc6ff9c8
+        - row "d86965c1… final test EN_PROCESO 5/9/2026, 10:10:38 PM Ver" [ref=e133]:
+          - cell "d86965c1…" [ref=e134]
+          - cell "final test" [ref=e135]
+          - cell "EN_PROCESO" [ref=e136]:
+            - generic [ref=e137]: EN_PROCESO
+          - cell "5/9/2026, 10:10:38 PM" [ref=e138]
+          - cell "Ver" [ref=e139]:
+            - link "Ver" [ref=e140] [cursor=pointer]:
+              - /url: /solicitudes/d86965c1-c57c-4b9b-8e2d-958224b1279b
+        - row "0e033c61… happy COMPLETADA 5/9/2026, 10:04:22 PM Ver" [ref=e141]:
+          - cell "0e033c61…" [ref=e142]
+          - cell "happy" [ref=e143]
+          - cell "COMPLETADA" [ref=e144]:
+            - generic [ref=e145]: COMPLETADA
+          - cell "5/9/2026, 10:04:22 PM" [ref=e146]
+          - cell "Ver" [ref=e147]:
+            - link "Ver" [ref=e148] [cursor=pointer]:
+              - /url: /solicitudes/0e033c61-c263-4cd3-90f3-12a47a465b63
+        - row "561867b3… Test post-fix PENDIENTE 5/9/2026, 9:53:10 PM Ver" [ref=e149]:
+          - cell "561867b3…" [ref=e150]
+          - cell "Test post-fix" [ref=e151]
+          - cell "PENDIENTE" [ref=e152]:
+            - generic [ref=e153]: PENDIENTE
+          - cell "5/9/2026, 9:53:10 PM" [ref=e154]
+          - cell "Ver" [ref=e155]:
+            - link "Ver" [ref=e156] [cursor=pointer]:
+              - /url: /solicitudes/561867b3-c290-47bc-b09e-ac42c83b35a2
+        - row "efc4270f… Necesito ayuda con un problema de logística EN_PROCESO 5/9/2026, 9:46:37 PM Ver" [ref=e157]:
+          - cell "efc4270f…" [ref=e158]
+          - cell "Necesito ayuda con un problema de logística" [ref=e159]
+          - cell "EN_PROCESO" [ref=e160]:
+            - generic [ref=e161]: EN_PROCESO
+          - cell "5/9/2026, 9:46:37 PM" [ref=e162]
+          - cell "Ver" [ref=e163]:
+            - link "Ver" [ref=e164] [cursor=pointer]:
+              - /url: /solicitudes/efc4270f-95d2-459c-a388-c32a35719d74

@@ -1,0 +1,15 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e63]
+  - main [ref=e64]:
+    - link "← Volver al listado" [ref=e65] [cursor=pointer]:
+      - /url: /solicitudes
+    - heading "Nueva solicitud" [level=1] [ref=e67]
+    - generic [ref=e68]:
+      - generic [ref=e69]:
+        - generic [ref=e70]: Descripción
+        - textbox "Descripción" [ref=e71]:
+          - /placeholder: Describe la solicitud…
+      - generic [ref=e72]:
+        - button "Crear solicitud" [ref=e73]
+        - link "Cancelar" [ref=e74] [cursor=pointer]:
+          - /url: /solicitudes

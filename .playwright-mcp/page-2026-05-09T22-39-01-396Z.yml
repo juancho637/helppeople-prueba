@@ -1,0 +1,26 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e63]
+  - main [ref=e75]:
+    - link "← Volver al listado" [ref=e76] [cursor=pointer]:
+      - /url: /solicitudes
+    - heading "Solicitud" [level=1] [ref=e78]
+    - generic [ref=e79]:
+      - term [ref=e80]: ID
+      - definition [ref=e81]: 6b5df585-2272-4d1b-8d77-0e6d6098b1f1
+      - term [ref=e82]: Estado
+      - definition [ref=e83]:
+        - generic [ref=e84]: EN_PROCESO
+      - term [ref=e85]: Fecha creación
+      - definition [ref=e86]: 5/9/2026, 10:38:03 PM
+      - term [ref=e87]: Descripción
+      - definition [ref=e88]: Solicitud creada desde el navegador con Playwright — flujo end-to-end
+    - generic [ref=e89]:
+      - heading "Cambiar estado" [level=2] [ref=e90]
+      - generic [ref=e91]:
+        - generic [ref=e92]: Nuevo estado
+        - combobox "Nuevo estado" [ref=e93]:
+          - option "PENDIENTE"
+          - option "EN_PROCESO"
+          - option "COMPLETADA" [selected]
+          - option "RECHAZADA"
+      - button "Aplicar" [ref=e95]

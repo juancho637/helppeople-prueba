@@ -1,0 +1,6 @@
+export enum SolicitudState {
+  PENDIENTE = 'PENDIENTE',
+  EN_PROCESO = 'EN_PROCESO',
+  COMPLETADA = 'COMPLETADA',
+  RECHAZADA = 'RECHAZADA',
+}

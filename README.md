@@ -1,124 +1,196 @@
-# Turborepo starter
+# helppeople
 
-This is a community-maintained example. If you experience a problem, please submit a pull request with a fix. GitHub Issues will be closed.
+Monorepo Turborepo con tres apps que hablan entre sí:
 
-## Using this example
-
-Run the following command:
-
-```bash
-npx create-turbo@latest -e with-nestjs
+```
+┌───────┐  HTTP/JSON   ┌─────────────┐    NATS msgs    ┌──────────┐
+│  web  │ ───────────▶ │ api-gateway │ ──────────────▶ │   core   │ ──▶ Postgres
+│ Next  │              │  NestJS     │ ◀────────────── │  NestJS  │
+└───────┘              └─────────────┘                 │ (NATS µ) │
+                                                       └──────────┘
 ```
 
-## What's inside?
+- **web** (`apps/web`) — Next.js 16 (puerto **3001**). Server Components para SSR + Server Actions para mutaciones.
+- **api-gateway** (`apps/api-gateway`) — NestJS HTTP (puerto **3000**). Expone REST, valida con `class-validator`, reenvía a core vía NATS.
+- **core** (`apps/core`) — NestJS NATS microservicio. Domain logic + persistencia TypeORM/Postgres. Arquitectura hexagonal (domain / application / infrastructure).
 
-This Turborepo includes the following packages & apps:
+Paquetes compartidos:
 
-### Apps and Packages
+- **`@repo/contracts`** — DTOs, tipos y patterns NATS compartidos entre apps. Fuente única de verdad.
+- **`@repo/shared`** — Infraestructura NestJS reutilizable: `ConfigurationModule`, `DatabaseModule`, `LoggerService`, `ExceptionService`, filters HTTP/RPC, helpers (`@RequestId()`, `RequestIdMiddleware`, `sendToRpc`), `BaseConfig<T>`.
+- **`@repo/ui`**, **`@repo/eslint-config`**, **`@repo/jest-config`**, **`@repo/typescript-config`** — utilities de monorepo.
 
-```shell
+## Endpoints
+
+| Método | Ruta | Body |
+|---|---|---|
+| GET | `/solicitudes` | — |
+| POST | `/solicitudes` | `{ descripcion: string }` |
+| GET | `/solicitudes/:id` | — |
+| PUT | `/solicitudes/:id/estado` | `{ estado: PENDIENTE \| EN_PROCESO \| COMPLETADA \| RECHAZADA }` |
+
+Toda petición acepta o genera un header `x-request-id` que viaja por todo el flujo (gateway → NATS → use-case → logs).
+
+## Arrancar el proyecto
+
+Hay dos modos: con Docker (no necesitas Node ni pnpm en tu máquina) o local (watch mode para desarrollo).
+
+### Modo Docker (recomendado para probar end-to-end)
+
+**Prerrequisitos:** Docker + Docker Compose.
+
+Levanta los 5 servicios (postgres, nats, core, api-gateway, web):
+
+```bash
+docker compose up --build
+```
+
+URLs:
+
+- Web: http://localhost:3001
+- API: http://localhost:3000/solicitudes
+- NATS monitoring: http://localhost:8223
+- Postgres: `localhost:5433` (usuario/pass: `postgres`, db: `core`)
+
+> Los puertos host de NATS (4223) y Postgres (5433) están movidos para no chocar con otros proyectos. Dentro de la red docker siguen siendo 4222 y 5432.
+
+Apagar:
+
+```bash
+docker compose down       # mantiene volumen postgres
+docker compose down -v    # borra datos de Postgres
+```
+
+### Modo local (desarrollo, watch mode)
+
+**Prerrequisitos:**
+
+- Node ≥ 20
+- pnpm 8.15.5 (vía corepack: `corepack enable`)
+- Postgres y NATS corriendo (lo más fácil: levantar solo esos dos con Docker)
+
+```bash
+docker compose up -d postgres nats
+pnpm install
+pnpm dev
+```
+
+Esto corre `nest start --watch` para core y api-gateway, y `next dev` para web. Cada `.env` por app define los hostnames (en local apuntan a `localhost`; en compose, a los nombres de servicio).
+
+Si solo quieres una app:
+
+```bash
+pnpm --filter core dev
+pnpm --filter api-gateway dev
+pnpm --filter web dev
+```
+
+## Variables de entorno
+
+Cada app tiene su propio `.env` con un `.env.example` de referencia.
+
+**Patrón de doble modo** — un solo `.env` por app sirve para ambos modos:
+
+| Modo | Hostnames usados |
+|---|---|
+| Local (`pnpm dev`) | El `.env` literal: apunta a `localhost` con los puertos host expuestos (`5433` postgres, `4223` NATS). |
+| Docker (`docker compose up`) | El `.env` se carga vía `env_file:`, y `docker-compose.yml` sobreescribe `NATS_URL`, `DB_HOST`, `DB_PORT`, `INTERNAL_API_URL` con los hostnames internos de la red docker (`postgres`, `nats`, `api-gateway`). |
+
+Por eso los `.env` quedan con valores **localhost** y no necesitas tocarlos para alternar entre modos.
+
+### `apps/core/.env.example`
+
+```
+NATS_URL=nats://localhost:4223
+DB_HOST=localhost
+DB_PORT=5433
+DB_USERNAME=postgres
+DB_PASSWORD=postgres
+DB_DATABASE=core
+DB_SYNC=true              # solo dev; en prod usa migraciones
+DB_LOGGING=false
+```
+
+### `apps/api-gateway/.env.example`
+
+```
+PORT=3000
+NATS_URL=nats://localhost:4223
+```
+
+### `apps/web/.env.example`
+
+```
+PORT=3001
+INTERNAL_API_URL=http://localhost:3000   # SSR fetch (en compose se sobreescribe a http://api-gateway:3000)
+NEXT_PUBLIC_API_URL=http://localhost:3000  # browser fetch
+```
+
+Las clases `EnvironmentVariables` (en cada `apps/*/src/config/infrastructure/validation/`) validan estos valores en el bootstrap con `class-validator`. Si falta uno requerido, la app no arranca.
+
+## Estructura
+
+```
 .
-├── apps
-│   ├── api                       # NestJS app (https://nestjs.com).
-│   └── web                       # Next.js app (https://nextjs.org).
-└── packages
-    ├── @repo/api                 # Shared `NestJS` resources.
-    ├── @repo/eslint-config       # `eslint` configurations (includes `prettier`)
-    ├── @repo/jest-config         # `jest` configurations
-    ├── @repo/typescript-config   # `tsconfig.json`s used throughout the monorepo
-    └── @repo/ui                  # Shareable stub React component library.
+├── apps/
+│   ├── api-gateway/         # HTTP gateway → NATS client
+│   ├── core/                # NATS microservice + DB
+│   └── web/                 # Next.js
+├── packages/
+│   ├── contracts/           # DTOs, tipos, NATS patterns
+│   ├── shared/              # Infra Nest (config, db, exceptions, logger, helpers)
+│   ├── ui/
+│   ├── eslint-config/
+│   ├── jest-config/
+│   └── typescript-config/
+├── docker-compose.yml
+└── turbo.json
 ```
 
-Each package and application are mostly written in [TypeScript](https://www.typescriptlang.org/).
+Las apps Nest siguen arquitectura hexagonal por feature:
 
-### Utilities
+```
+apps/core/src/modules/solicitudes/
+├── domain/             # tipos, interfaces, errores, providers enum
+├── application/        # use-cases (lógica)
+└── infrastructure/
+    ├── nats/           # @MessagePattern handlers
+    ├── persistence/    # TypeORM entity + repo
+    └── solicitudes.module.ts
+```
 
-This `Turborepo` has some additional tools already set for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type-safety
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-- [Jest](https://prettier.io) & [Playwright](https://playwright.dev/) for testing
-
-### Commands
-
-This `Turborepo` already configured useful commands for all your apps and packages.
-
-#### Build
+## Comandos comunes
 
 ```bash
-# Will build all the app & packages with the supported `build` script.
-pnpm run build
+pnpm dev                            # todo en watch
+pnpm build                          # todo
+pnpm lint                           # todo
+pnpm format                         # prettier en .ts/.tsx/.md
 
-# ℹ️ If you plan to only build apps individually,
-# Please make sure you've built the packages first.
+pnpm --filter <app|package> dev     # solo uno
+pnpm --filter <app|package> build
 ```
 
-#### Develop
+## Test rápido del flujo
+
+Con compose levantado:
 
 ```bash
-# Will run the development server for all the app & packages with the supported `dev` script.
-pnpm run dev
+# Crear
+curl -X POST http://localhost:3000/solicitudes \
+  -H "Content-Type: application/json" \
+  -d '{"descripcion":"prueba end-to-end"}'
+
+# Listar
+curl http://localhost:3000/solicitudes
+
+# Detalle
+curl http://localhost:3000/solicitudes/<id>
+
+# Cambiar estado
+curl -X PUT http://localhost:3000/solicitudes/<id>/estado \
+  -H "Content-Type: application/json" \
+  -d '{"estado":"EN_PROCESO"}'
 ```
 
-#### test
-
-```bash
-# Will launch a test suites for all the app & packages with the supported `test` script.
-pnpm run test
-
-# You can launch e2e testes with `test:e2e`
-pnpm run test:e2e
-
-# See `@repo/jest-config` to customize the behavior.
-```
-
-#### Lint
-
-```bash
-# Will lint all the app & packages with the supported `lint` script.
-# See `@repo/eslint-config` to customize the behavior.
-pnpm run lint
-```
-
-#### Format
-
-```bash
-# Will format all the supported `.ts,.js,json,.tsx,.jsx` files.
-# See `@repo/eslint-config/prettier-base.js` to customize the behavior.
-pnpm format
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-```bash
-npx turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-```bash
-npx turbo link
-```
-
-## Useful Links
-
-This example take some inspiration the [with-nextjs](https://github.com/vercel/turborepo/tree/main/examples/with-nextjs) `Turbo` example and [01-cats-app](https://github.com/nestjs/nest/tree/master/sample/01-cats-app) `NestJs` sample.
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+O navega en el browser: http://localhost:3001

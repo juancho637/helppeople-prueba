@@ -1,0 +1,70 @@
+- generic [active] [ref=e1]:
+  - main [ref=e2]:
+    - generic [ref=e3]:
+      - heading "Solicitudes" [level=1] [ref=e4]
+      - link "+ Nueva solicitud" [ref=e5] [cursor=pointer]:
+        - /url: /solicitudes/new
+    - table [ref=e6]:
+      - rowgroup [ref=e7]:
+        - row "ID Descripción Estado Fecha creación" [ref=e8]:
+          - columnheader "ID" [ref=e9]
+          - columnheader "Descripción" [ref=e10]
+          - columnheader "Estado" [ref=e11]
+          - columnheader "Fecha creación" [ref=e12]
+          - columnheader [ref=e13]
+      - rowgroup [ref=e14]:
+        - row "f9f00f83… Segunda solicitud — más larga, con detalles del problema PENDIENTE 5/9/2026, 10:32:22 PM Ver" [ref=e15]:
+          - cell "f9f00f83…" [ref=e16]
+          - cell "Segunda solicitud — más larga, con detalles del problema" [ref=e17]
+          - cell "PENDIENTE" [ref=e18]:
+            - generic [ref=e19]: PENDIENTE
+          - cell "5/9/2026, 10:32:22 PM" [ref=e20]
+          - cell "Ver" [ref=e21]:
+            - link "Ver" [ref=e22] [cursor=pointer]:
+              - /url: /solicitudes/f9f00f83-aca4-4106-86de-90c500c2e496
+        - row "2dfe9540… Primera solicitud de prueba PENDIENTE 5/9/2026, 10:32:22 PM Ver" [ref=e23]:
+          - cell "2dfe9540…" [ref=e24]
+          - cell "Primera solicitud de prueba" [ref=e25]
+          - cell "PENDIENTE" [ref=e26]:
+            - generic [ref=e27]: PENDIENTE
+          - cell "5/9/2026, 10:32:22 PM" [ref=e28]
+          - cell "Ver" [ref=e29]:
+            - link "Ver" [ref=e30] [cursor=pointer]:
+              - /url: /solicitudes/2dfe9540-2779-4a99-8489-237ddc6ff9c8
+        - row "d86965c1… final test EN_PROCESO 5/9/2026, 10:10:38 PM Ver" [ref=e31]:
+          - cell "d86965c1…" [ref=e32]
+          - cell "final test" [ref=e33]
+          - cell "EN_PROCESO" [ref=e34]:
+            - generic [ref=e35]: EN_PROCESO
+          - cell "5/9/2026, 10:10:38 PM" [ref=e36]
+          - cell "Ver" [ref=e37]:
+            - link "Ver" [ref=e38] [cursor=pointer]:
+              - /url: /solicitudes/d86965c1-c57c-4b9b-8e2d-958224b1279b
+        - row "0e033c61… happy COMPLETADA 5/9/2026, 10:04:22 PM Ver" [ref=e39]:
+          - cell "0e033c61…" [ref=e40]
+          - cell "happy" [ref=e41]
+          - cell "COMPLETADA" [ref=e42]:
+            - generic [ref=e43]: COMPLETADA
+          - cell "5/9/2026, 10:04:22 PM" [ref=e44]
+          - cell "Ver" [ref=e45]:
+            - link "Ver" [ref=e46] [cursor=pointer]:
+              - /url: /solicitudes/0e033c61-c263-4cd3-90f3-12a47a465b63
+        - row "561867b3… Test post-fix PENDIENTE 5/9/2026, 9:53:10 PM Ver" [ref=e47]:
+          - cell "561867b3…" [ref=e48]
+          - cell "Test post-fix" [ref=e49]
+          - cell "PENDIENTE" [ref=e50]:
+            - generic [ref=e51]: PENDIENTE
+          - cell "5/9/2026, 9:53:10 PM" [ref=e52]
+          - cell "Ver" [ref=e53]:
+            - link "Ver" [ref=e54] [cursor=pointer]:
+              - /url: /solicitudes/561867b3-c290-47bc-b09e-ac42c83b35a2
+        - row "efc4270f… Necesito ayuda con un problema de logística EN_PROCESO 5/9/2026, 9:46:37 PM Ver" [ref=e55]:
+          - cell "efc4270f…" [ref=e56]
+          - cell "Necesito ayuda con un problema de logística" [ref=e57]
+          - cell "EN_PROCESO" [ref=e58]:
+            - generic [ref=e59]: EN_PROCESO
+          - cell "5/9/2026, 9:46:37 PM" [ref=e60]
+          - cell "Ver" [ref=e61]:
+            - link "Ver" [ref=e62] [cursor=pointer]:
+              - /url: /solicitudes/efc4270f-95d2-459c-a388-c32a35719d74
+  - alert [ref=e63]

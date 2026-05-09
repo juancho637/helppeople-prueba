@@ -1,0 +1,97 @@
+services:
+  nats:
+    image: nats:2.10-alpine
+    container_name: helppeople-nats
+    command: ['-js', '-m', '8222']
+    ports:
+      - '4223:4222'
+      - '8223:8222'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:8222/healthz']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - helppeople
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: helppeople-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: core
+    ports:
+      - '5433:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d core']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - helppeople
+
+  core:
+    build:
+      context: .
+      dockerfile: ./apps/core/Dockerfile
+    container_name: helppeople-core
+    env_file:
+      - ./apps/core/.env
+    environment:
+      # Override hostnames del .env (que apuntan a localhost para dev local)
+      # con los nombres de servicio de la red docker.
+      NATS_URL: nats://nats:4222
+      DB_HOST: postgres
+      DB_PORT: '5432'
+    depends_on:
+      nats:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - helppeople
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: ./apps/api-gateway/Dockerfile
+    container_name: helppeople-api-gateway
+    env_file:
+      - ./apps/api-gateway/.env
+    environment:
+      NATS_URL: nats://nats:4222
+    ports:
+      - '3000:3000'
+    depends_on:
+      nats:
+        condition: service_healthy
+      core:
+        condition: service_started
+    networks:
+      - helppeople
+
+  web:
+    build:
+      context: .
+      dockerfile: ./apps/web/Dockerfile
+    container_name: helppeople-web
+    env_file:
+      - ./apps/web/.env
+    environment:
+      INTERNAL_API_URL: http://api-gateway:3000
+    ports:
+      - '3001:3001'
+    depends_on:
+      - api-gateway
+    networks:
+      - helppeople
+
+networks:
+  helppeople:
+    driver: bridge
+
+volumes:
+  postgres-data:
