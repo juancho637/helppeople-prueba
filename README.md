@@ -194,3 +194,77 @@ curl -X PUT http://localhost:3000/solicitudes/<id>/estado \
 ```
 
 O navega en el browser: http://localhost:3001
+
+## Telemetría / Logs (Grafana + Loki + Alloy)
+
+El stack docker levanta también:
+
+- **Loki** (`http://localhost:3100`) — storage de logs (puerto raro, no se usa directo).
+- **Alloy** (`http://localhost:12345`) — agente que lee el docker socket, parsea los JSON que emiten las apps y los pushea a Loki.
+- **Grafana** (`http://localhost:3002`) — UI. Login: `admin / admin`.
+
+Los logs viajan así, sin que las apps sepan que existe Loki:
+
+```
+core ─┐
+api-gateway ┼──→ stdout (JSON)  ──→  Alloy (docker socket)  ──→  Loki  ──→  Grafana UI
+web ─┘
+```
+
+### Formato de cada línea
+
+`LoggerService` emite siempre JSON estructurado:
+
+```json
+{"timestamp":"2026-05-10T17:02:09.951Z","level":"info","context":"StoreSolicitudUseCase","requestId":"abc-123","message":"Start to store solicitud"}
+```
+
+Alloy extrae `level` y `context` como **labels** (cardinalidad baja) y `requestId` como **structured_metadata** (cardinalidad alta — está OK porque no indexa).
+
+### Queries útiles en Grafana → Explore → Loki
+
+```logql
+# Todos los logs del proyecto
+{service=~"helppeople-.+"}
+
+# Solo errores y warnings
+{service=~"helppeople-.+", level=~"error|warn"}
+
+# Una request concreta — recorrer api-gateway + core con el mismo requestId
+{service=~"helppeople-.+"} | json | requestId="abc-123"
+
+# Volumen de logs por servicio (últimos 5 min)
+sum by (service) (count_over_time({service=~"helppeople-.+"} [5m]))
+```
+
+El dashboard `helppeople — logs` queda provisionado con 4 paneles (logs en vivo, errores/warnings, tasa por nivel, trazador por requestId).
+
+### Gotchas operacionales con Alloy
+
+**Rebuild de apps** (`docker compose up --build core api-gateway`): Docker reemplaza los containers con IDs nuevos y Alloy queda tail-eando los viejos (verás `No such container` en `docker logs helppeople-alloy`). Reinícialo:
+
+```bash
+docker compose restart alloy
+```
+
+**Cambiar `config.alloy`**: un `restart` simple no recarga los tailers Docker existentes. Hay que recrear el container:
+
+```bash
+docker compose up -d --force-recreate alloy
+```
+
+### Qué se loguea y qué no
+
+Alloy solo captura logs de **apps**: `core`, `api-gateway`, `web`. La infra (`postgres`, `nats`, `loki`, `grafana`, el propio `alloy`) **no** se loguea para evitar ruido y el loop self-referential donde Loki acabaría logueando sus propios pushes. Si necesitas debug de infra, usa `docker logs <container>` directamente.
+
+### Migración a Kubernetes
+
+El stack está pensado para que migre fácil. Sustitución 1:1:
+
+| docker-compose service | Helm chart equivalente |
+|---|---|
+| `loki` | `grafana/loki` (modo `simple-scalable` o `distributed`) |
+| `alloy` | `grafana/alloy` como DaemonSet |
+| `grafana` | `grafana/grafana` |
+
+Lo único que cambia en `infra/alloy/config.alloy` es `discovery.docker` → `discovery.kubernetes`. Las apps no cambian nada — siguen escribiendo JSON a stdout.
