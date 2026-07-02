@@ -1,0 +1,74 @@
+// Grafana Alloy config — descubre containers via Docker socket,
+// extrae level/context/requestId del JSON que emite cada app y los
+// pushea a Loki. En k8s solo cambiamos discovery.docker -> discovery.kubernetes.
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  // Solo apps del proyecto (no infra: loki/grafana/alloy/postgres/nats).
+  // Evita loop self-referential donde Loki loguea su propio push.
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/?(helppeople-(core|api-gateway|web))"
+    action        = "keep"
+  }
+
+  // service = nombre del container.
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/?(.+)"
+    target_label  = "service"
+    replacement   = "$1"
+  }
+}
+
+loki.source.docker "default" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  forward_to = [loki.process.json.receiver]
+}
+
+loki.process "json" {
+  forward_to = [loki.write.default.receiver]
+
+  // Parsea JSON estructurado del LoggerService.
+  stage.json {
+    expressions = {
+      level     = "level",
+      context   = "context",
+      requestId = "requestId",
+      timestamp = "timestamp",
+    }
+  }
+
+  // level y context como labels (cardinality baja).
+  stage.labels {
+    values = {
+      level   = "",
+      context = "",
+    }
+  }
+
+  // requestId como structured_metadata (cardinality alta no rompe el index).
+  stage.structured_metadata {
+    values = {
+      requestId = "",
+    }
+  }
+
+  // Usar el timestamp del propio log si existe.
+  stage.timestamp {
+    source = "timestamp"
+    format = "RFC3339Nano"
+  }
+}
