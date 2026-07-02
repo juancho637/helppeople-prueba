@@ -2,6 +2,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import {
   ConfigurationModule,
   HttpExceptionFiltersModule,
+  HttpLoggingModule,
   RequestIdMiddleware,
   validateEnv,
 } from '@repo/shared';
@@ -17,6 +18,7 @@ import { CoreClientModule } from './transport/core-client.module';
       load: [ConfigurationService.getInstance().getConfig],
     }),
     HttpExceptionFiltersModule,
+    HttpLoggingModule,
     CoreClientModule,
     SolicitudesModule,
   ],
